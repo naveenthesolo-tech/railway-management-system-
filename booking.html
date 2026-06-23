@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Ticket - RailWay</title>
+    <meta name="description" content="Complete your train booking on RailWay.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            🚂 <span>RailWay</span>
+        </a>
+        <div class="nav-links" id="navLinks">
+            <a href="index.html">Home</a>
+            <a href="my-bookings.html">My Bookings</a>
+            <button id="logoutBtn" class="btn-primary" onclick="logoutUser()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1 style="margin-bottom: 0.5rem;">Complete Your Booking</h1>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">Fill in passenger details to confirm your journey</p>
+
+        <div id="alertBox"></div>
+
+        <div class="booking-container">
+            <!-- Booking Form -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>🚂 Train Details</h2>
+                </div>
+
+                <div id="trainDetails" style="margin-bottom: 2rem;">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                    </div>
+                </div>
+
+                <div class="card-header">
+                    <h2>👤 Passenger Information</h2>
+                    <button class="btn btn-secondary" onclick="addPassenger()">+ Add Passenger</button>
+                </div>
+
+                <div id="passengerList">
+                    <!-- Passengers will be added here -->
+                </div>
+
+                <div style="margin-top: 2rem;">
+                    <div class="form-group">
+                        <label for="travelDate">Travel Date</label>
+                        <input type="date" id="travelDate" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Summary -->
+            <div class="booking-summary">
+                <div class="summary-card">
+                    <h3 style="margin-bottom: 1rem;">Booking Summary</h3>
+
+                    <div class="summary-row">
+                        <span>Train</span>
+                        <span id="summaryTrain">-</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Route</span>
+                        <span id="summaryRoute">-</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Passengers</span>
+                        <span id="summaryPassengers">0</span>
+                    </div>
+                    <div class="summary-row" style="flex-direction: column; align-items: flex-start;">
+                        <span style="margin-bottom: 0.5rem; font-weight: 600;">Passenger Names</span>
+                        <div id="passengerNamesList" style="width: 100%; font-size: 0.9rem; color: var(--text-muted);">
+                            <span>No passengers added</span>
+                        </div>
+                    </div>
+                    <div class="summary-row">
+                        <span>Price per seat</span>
+                        <span id="summaryPrice">₹0</span>
+                    </div>
+                    <div class="summary-row summary-total">
+                        <span>Total Amount</span>
+                        <span id="summaryTotal">₹0</span>
+                    </div>
+
+                    <button class="btn btn-success btn-block btn-lg" style="margin-top: 1.5rem;"
+                        onclick="confirmBooking()">
+                        ✓ Confirm Booking
+                    </button>
+
+                    <a href="index.html" class="btn btn-secondary btn-block" style="margin-top: 0.75rem;">
+                        ← Back to Search
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        let selectedTrain = null;
+        let passengerCount = 0;
+        const pricePerSeat = 500; // Base price
+
+        // Check if user is logged in
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) {
+            alert('Please login to book tickets');
+            window.location.href = 'login.html';
+        }
+
+        // Get train ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const trainId = urlParams.get('trainId');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('travelDate').min = new Date().toISOString().split('T')[0];
+            document.getElementById('travelDate').value = new Date().toISOString().split('T')[0];
+
+            if (trainId) {
+                await loadTrainDetails(trainId);
+            } else {
+                document.getElementById('trainDetails').innerHTML = `
+                    <div class="alert alert-warning">No train selected. Please search and select a train first.</div>
+                `;
+            }
+
+            // Add first passenger
+            addPassenger();
+        });
+
+        async function loadTrainDetails(id) {
+            try {
+                const response = await fetch(`${API_URL}/trains`);
+                const trains = await response.json();
+                selectedTrain = trains.find(t => t._id === id);
+
+                if (selectedTrain) {
+                    document.getElementById('trainDetails').innerHTML = `
+                        <div class="train-card" style="transform: none; cursor: default;">
+                            <div class="train-info">
+                                <div>
+                                    <span class="train-name">${selectedTrain.name}</span>
+                                    <span class="train-number">${selectedTrain.number}</span>
+                                </div>
+                                <div class="train-route">
+                                    <div class="route-station">
+                                        <span class="station">${selectedTrain.source}</span>
+                                    </div>
+                                    <div class="route-arrow">→</div>
+                                    <div class="route-station">
+                                        <span class="station">${selectedTrain.destination}</span>
+                                    </div>
+                                </div>
+                                <div class="train-seats">
+                                    <span class="seat-badge ${selectedTrain.seatsAvailable > 10 ? 'available' : 'limited'}">
+                                        ${selectedTrain.seatsAvailable} seats available
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    document.getElementById('summaryTrain').textContent = selectedTrain.name;
+                    document.getElementById('summaryRoute').textContent = `${selectedTrain.source} → ${selectedTrain.destination}`;
+                    document.getElementById('summaryPrice').textContent = `₹${pricePerSeat}`;
+                    updateSummary();
+                } else {
+                    document.getElementById('trainDetails').innerHTML = `
+                        <div class="alert alert-error">Train not found. Please go back and select again.</div>
+                    `;
+                }
+            } catch (err) {
+                document.getElementById('trainDetails').innerHTML = `
+                    <div class="alert alert-error">Error loading train details. Please try again.</div>
+                `;
+            }
+        }
+
+        function addPassenger() {
+            passengerCount++;
+            const passengerList = document.getElementById('passengerList');
+
+            const passengerCard = document.createElement('div');
+            passengerCard.className = 'passenger-card animate-fade-in';
+            passengerCard.id = `passenger-${passengerCount}`;
+            passengerCard.innerHTML = `
+                <div class="passenger-header">
+                    <h4>Passenger ${passengerCount}</h4>
+                    ${passengerCount > 1 ? `<button class="btn btn-danger" onclick="removePassenger(${passengerCount})">✕ Remove</button>` : ''}
+                </div>
+                <div class="passenger-fields">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" class="passenger-name" placeholder="Enter full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Age</label>
+                        <input type="number" class="passenger-age" placeholder="Age" min="1" max="120" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Gender</label>
+                        <select class="passenger-gender">
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+
+            passengerList.appendChild(passengerCard);
+
+            // Add event listener for real-time name updates
+            const nameInput = passengerCard.querySelector('.passenger-name');
+            nameInput.addEventListener('input', updateSummary);
+
+            updateSummary();
+        }
+
+        function removePassenger(id) {
+            const card = document.getElementById(`passenger-${id}`);
+            if (card) {
+                card.remove();
+                updateSummary();
+            }
+        }
+
+        function updateSummary() {
+            const passengerCards = document.querySelectorAll('.passenger-card');
+            const passengers = passengerCards.length;
+            document.getElementById('summaryPassengers').textContent = passengers;
+            document.getElementById('summaryTotal').textContent = `₹${passengers * pricePerSeat}`;
+
+            // Update passenger names list
+            const namesList = document.getElementById('passengerNamesList');
+            if (passengers === 0) {
+                namesList.innerHTML = '<span>No passengers added</span>';
+            } else {
+                let namesHtml = '';
+                passengerCards.forEach((card, index) => {
+                    const nameInput = card.querySelector('.passenger-name');
+                    const name = nameInput.value || `Passenger ${index + 1}`;
+                    namesHtml += `<div style="padding: 0.25rem 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: var(--primary);">●</span> ${name}
+                    </div>`;
+                });
+                namesList.innerHTML = namesHtml;
+            }
+        }
+
+        async function confirmBooking() {
+            if (!selectedTrain) {
+                showAlert('Please select a train first', 'error');
+                return;
+            }
+
+            const passengers = [];
+            const passengerCards = document.querySelectorAll('.passenger-card');
+
+            for (const card of passengerCards) {
+                const name = card.querySelector('.passenger-name').value;
+                const age = card.querySelector('.passenger-age').value;
+                const gender = card.querySelector('.passenger-gender').value;
+
+                if (!name || !age) {
+                    showAlert('Please fill in all passenger details', 'error');
+                    return;
+                }
+
+                passengers.push({ name, age: parseInt(age), gender });
+            }
+
+            if (passengers.length === 0) {
+                showAlert('Please add at least one passenger', 'error');
+                return;
+            }
+
+            if (passengers.length > selectedTrain.seatsAvailable) {
+                showAlert(`Only ${selectedTrain.seatsAvailable} seats available`, 'error');
+                return;
+            }
+
+            const travelDate = document.getElementById('travelDate').value;
+
+            try {
+                const response = await fetch(`${API_URL}/book`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user: user._id,
+                        train: selectedTrain._id,
+                        seats: passengers.length,
+                        passengers: passengers,
+                        date: travelDate
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert('Booking confirmed successfully!', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'my-bookings.html';
+                    }, 1500);
+                } else {
+                    showAlert(data.error || 'Booking failed', 'error');
+                }
+            } catch (err) {
+                showAlert('Connection error. Please try again.', 'error');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+
+</html>

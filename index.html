@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RailWay - Book Your Journey</title>
+    <meta name="description"
+        content="Book train tickets online with RailWay. Search trains, compare prices, and reserve your seats instantly.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            🚂 <span>RailWay</span>
+        </a>
+        <div class="nav-links" id="navLinks">
+            <a href="index.html">Home</a>
+            <a href="my-bookings.html">My Bookings</a>
+            <a href="login.html" id="loginLink">Login</a>
+            <a href="register.html" id="registerLink" class="btn-primary">Sign Up</a>
+            <button id="logoutBtn" class="btn-primary" style="display: none;" onclick="logoutUser()">Logout</button>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Hero Section -->
+        <section class="hero animate-fade-in">
+            <h1>Travel Made Simple</h1>
+            <p>Search, compare, and book train tickets across the country. Fast, secure, and hassle-free.</p>
+        </section>
+
+        <!-- Search Box -->
+        <div class="search-box animate-fade-in">
+            <form class="search-form" id="searchForm" onsubmit="searchTrains(event)">
+                <div class="form-group">
+                    <label for="from">From</label>
+                    <input type="text" id="from" placeholder="Enter departure city" required>
+                </div>
+                <div class="form-group">
+                    <label for="to">To</label>
+                    <input type="text" id="to" placeholder="Enter destination city" required>
+                </div>
+                <div class="form-group">
+                    <label for="date">Travel Date</label>
+                    <input type="date" id="date" required>
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        🔍 Search Trains
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-container" id="resultsContainer">
+            <div id="result"></div>
+        </div>
+
+        <!-- Popular Routes Section -->
+        <section class="popular-routes" style="margin-top: 3rem;">
+            <h2 style="margin-bottom: 1.5rem;">Popular Routes</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+                <div class="card" onclick="quickSearch('Mumbai', 'Delhi')">
+                    <h3>Mumbai → Delhi</h3>
+                    <p style="color: var(--text-muted);">Multiple daily trains</p>
+                    <span class="seat-badge available">Starting ₹850</span>
+                </div>
+                <div class="card" onclick="quickSearch('Bangalore', 'Chennai')">
+                    <h3>Bangalore → Chennai</h3>
+                    <p style="color: var(--text-muted);">Express & Superfast</p>
+                    <span class="seat-badge available">Starting ₹350</span>
+                </div>
+                <div class="card" onclick="quickSearch('Kolkata', 'Hyderabad')">
+                    <h3>Kolkata → Hyderabad</h3>
+                    <p style="color: var(--text-muted);">Daily connections</p>
+                    <span class="seat-badge available">Starting ₹950</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer
+        style="text-align: center; padding: 2rem; color: var(--text-muted); margin-top: 3rem; border-top: 1px solid var(--border-color);">
+        <p>© 2024 RailWay Management System. All rights reserved.</p>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+        // Set minimum date to today
+        document.getElementById('date').min = new Date().toISOString().split('T')[0];
+
+        // Quick search from popular routes
+        function quickSearch(from, to) {
+            document.getElementById('from').value = from;
+            document.getElementById('to').value = to;
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Update nav based on login status
+        updateNavigation();
+    </script>
+</body>
+
+</html>

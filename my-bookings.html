@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings - RailWay</title>
+    <meta name="description" content="View and manage your train bookings on RailWay.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            🚂 <span>RailWay</span>
+        </a>
+        <div class="nav-links" id="navLinks">
+            <a href="index.html">Home</a>
+            <a href="my-bookings.html" style="color: var(--primary-light);">My Bookings</a>
+            <button id="logoutBtn" class="btn-primary" onclick="logoutUser()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1 style="margin-bottom: 0.5rem;">My Bookings</h1>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">View and manage all your train reservations</p>
+
+        <div id="alertBox"></div>
+
+        <div id="bookingsContainer">
+            <div class="loading">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Check if user is logged in
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) {
+            window.location.href = 'login.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', loadBookings);
+
+        async function loadBookings() {
+            const container = document.getElementById('bookingsContainer');
+
+            try {
+                const response = await fetch(`${API_URL}/bookings/user/${user._id}`);
+
+                if (!response.ok) {
+                    throw new Error('Failed to load bookings');
+                }
+
+                const bookings = await response.json();
+
+                if (bookings.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div style="font-size: 4rem; margin-bottom: 1rem;">🎫</div>
+                            <h3>No Bookings Yet</h3>
+                            <p>You haven't made any bookings. Start by searching for trains!</p>
+                            <a href="index.html" class="btn btn-primary" style="margin-top: 1.5rem;">Search Trains</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '<div class="bookings-list">';
+
+                bookings.forEach((booking, index) => {
+                    const statusClass = booking.status === 'confirmed' ? 'confirmed' :
+                        booking.status === 'cancelled' ? 'cancelled' : 'pending';
+                    const date = new Date(booking.date).toLocaleDateString('en-IN', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    });
+
+                    html += `
+                        <div class="booking-item animate-slide-in" style="animation-delay: ${index * 0.1}s;">
+                            <div>
+                                <span class="booking-status ${statusClass}">${booking.status || 'Confirmed'}</span>
+                            </div>
+                            <div>
+                                <h3 style="margin-bottom: 0.5rem;">
+                                    ${booking.train?.name || 'Train'} 
+                                    <span style="color: var(--text-muted); font-weight: normal;">(${booking.train?.number || '-'})</span>
+                                </h3>
+                                <p style="color: var(--text-secondary);">
+                                    ${booking.train?.source || '-'} → ${booking.train?.destination || '-'}
+                                </p>
+                                <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">
+                                    📅 ${date} &nbsp;|&nbsp; 👥 ${booking.seats} seat(s)
+                                </p>
+                            </div>
+                            <div>
+                                <p style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary);">
+                                    ₹${booking.seats * 500}
+                                </p>
+                                <button class="btn btn-secondary" style="margin-top: 0.5rem;" onclick="viewBooking('${booking._id}')">
+                                    View Details
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += '</div>';
+                container.innerHTML = html;
+
+            } catch (err) {
+                container.innerHTML = `
+                    <div class="alert alert-error">
+                        Unable to load bookings. Please try again later.
+                    </div>
+                    <div class="empty-state" style="padding-top: 2rem;">
+                        <a href="index.html" class="btn btn-primary">Go to Home</a>
+                    </div>
+                `;
+            }
+        }
+
+        function viewBooking(bookingId) {
+            alert('Booking ID: ' + bookingId + '\n\nDetailed booking view coming soon!');
+        }
+
+        async function cancelBooking(bookingId) {
+            if (!confirm('Are you sure you want to cancel this booking?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/bookings/${bookingId}/cancel`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (response.ok) {
+                    showAlert('Booking cancelled successfully', 'success');
+                    loadBookings();
+                } else {
+                    showAlert('Failed to cancel booking', 'error');
+                }
+            } catch (err) {
+                showAlert('Connection error. Please try again.', 'error');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+    </script>
+</body>
+
+</html>
